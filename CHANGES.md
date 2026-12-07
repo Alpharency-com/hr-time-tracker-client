@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.9.1 (2026-12-07)
+
+- Feat: Yalda moon matches the real moon phase on each year's Yalda night (30 Azar, Tehran) — a waxing gibbous, about 95% lit, for Yalda 1405 (2026-12-21) — with the crescent kept as a fallback before the app loads
+- Feat: Richer Yalda confetti — crisp colour-matched pomegranates, arils, watermelon slices, khatam stars and pistachio leaves instead of emoji; stopping a timer fires corner bursts plus a drifting gold-star shower, and 8h+ Month Activity days pop like a split pomegranate
+- Test: Add unit tests for the Yalda moon phase and the new confetti bursts
+
 ## 1.9.0 (2026-12-07)
 
 - Feat: Shab-e Yalda (شب یلدا) theme — Persian-carpet palette (midnight indigo, pomegranate garnet, pistachio, candle gold) with a crescent moon and starfield, gilded termeh card clasps, gently falling pomegranates and twinkling khatam stars, corner pomegranate artwork, and Yalda confetti when stopping a timer or hovering 8h+ days in Month Activity (animations respect reduced-motion)
