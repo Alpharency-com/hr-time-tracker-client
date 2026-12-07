@@ -108,8 +108,7 @@ body {
 		bottom: 0;
 		left: calc(-1 * env(titlebar-area-x, 0px));
 		width: 100vw;
-		border-bottom: 1px solid
-			color-mix(in oklab, var(--color-base-300, var(--b3)) 60%, transparent);
+		border-bottom: 1px solid color-mix(in oklab, var(--color-base-300, var(--b3)) 60%, transparent);
 		pointer-events: none;
 	}
 
@@ -132,4 +131,8 @@ body {
 	.drawer-side {
 		padding-top: var(--wco-chrome);
 	}
+}
+
+.font-persian {
+	font-family: 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
 }

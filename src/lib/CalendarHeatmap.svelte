@@ -3,6 +3,9 @@
 	import type { TimeEntry } from '$lib/api';
 	import { network } from '$lib/network';
 	import { DAY_LABELS_SAT_FIRST, formatDuration, formatLocalDate } from '$lib/reports/analytics';
+	import { formatShamsiMonthRange, toShamsiParts } from '$lib/jalali';
+	import '@fontsource/vazirmatn/arabic-400.css';
+	import '@fontsource/vazirmatn/arabic-500.css';
 	import confetti from 'canvas-confetti';
 	var scalar = 2;
 
@@ -15,7 +18,9 @@
 
 	interface HeatmapData {
 		date: string; // YYYY-MM-DD (Tehran calendar day)
-		day: number; // day of month
+		day: number; // Gregorian day of month
+		shamsiDay: string; // Persian-digit Shamsi day, e.g. '۱۶'
+		shamsiDate: string; // Full Persian Shamsi date, e.g. '۱۶ آذر ۱۴۰۵'
 		value: number; // total seconds
 		entries: TimeEntry[];
 	}
@@ -38,6 +43,9 @@
 	const todayStr = getTehranToday();
 	const monthLabel = $derived(
 		currentMonth.toLocaleString('en', { month: 'long', year: 'numeric' })
+	);
+	const shamsiMonthLabel = $derived(
+		formatShamsiMonthRange(currentMonth.getFullYear(), currentMonth.getMonth())
 	);
 	const isCurrentMonth = $derived(
 		formatLocalDate(currentMonth).slice(0, 7) === todayStr.slice(0, 7)
@@ -70,7 +78,15 @@
 		const dayMap = new Map<string, HeatmapData>();
 		for (let day = 1; day <= daysInMonth; day++) {
 			const ds = formatLocalDate(new Date(year, month, day));
-			dayMap.set(ds, { date: ds, day, value: 0, entries: [] });
+			const shamsi = toShamsiParts(year, month + 1, day);
+			dayMap.set(ds, {
+				date: ds,
+				day,
+				shamsiDay: shamsi.day,
+				shamsiDate: shamsi.formatted,
+				value: 0,
+				entries: []
+			});
 		}
 
 		const now = Date.now();
@@ -151,10 +167,11 @@
 			month: 'short',
 			day: 'numeric'
 		});
+		const whenWithShamsi = `${when} (${day.shamsiDate})`;
 		const n = day.entries.length;
 		return day.value > 0
-			? `${when} · ${formatDuration(day.value)} · ${n} ${n === 1 ? 'entry' : 'entries'}`
-			: `${when} · no activity`;
+			? `${whenWithShamsi} · ${formatDuration(day.value)} · ${n} ${n === 1 ? 'entry' : 'entries'}`
+			: `${whenWithShamsi} · no activity`;
 	}
 
 	// Easter egg: confetti for days with ≥8 hours
@@ -208,7 +225,12 @@
 				>
 					‹
 				</button>
-				<span class="min-w-28 text-center tabular-nums">{monthLabel}</span>
+				<div class="min-w-32 text-center leading-tight">
+					<div class="tabular-nums">{monthLabel}</div>
+					<div class="text-[10px] font-normal text-base-content/60 font-persian" dir="rtl">
+						{shamsiMonthLabel}
+					</div>
+				</div>
 				<button
 					class="btn btn-ghost btn-xs btn-square"
 					onclick={goToNextMonth}
@@ -243,19 +265,24 @@
 						{#each cells as day}
 							{#if day}
 								{@const future = day.date > todayStr}
-								<div class="tooltip tooltip-top" data-tip={dayLabel(day)}>
+								<div class="tooltip tooltip-top font-persian" data-tip={dayLabel(day)}>
 									<div
 										role="img"
 										aria-label={dayLabel(day)}
-										class="aspect-square rounded-md flex items-center justify-center text-[10px] tabular-nums transition-transform hover:scale-110 {levelClasses[
+										class="aspect-square rounded-md flex flex-col items-center justify-center gap-0.5 tabular-nums transition-transform hover:scale-110 {levelClasses[
 											levelOf(day.value)
 										]} {day.date === todayStr
 											? 'ring-2 ring-primary ring-offset-1 ring-offset-base-100 font-bold'
-											: ''} {future ? 'opacity-40' : ''} {day.value === 0 ? 'text-base-content/50' : ''}"
+											: ''} {future ? 'opacity-40' : ''} {day.value === 0
+											? 'text-base-content/50'
+											: ''}"
 										onmouseenter={(e) => handleDayHover(e, day)}
 										onmouseleave={() => resetConfettiForDay(day.date)}
 									>
-										{day.day}
+										<span class="text-[11px] leading-none">{day.day}</span>
+										<span class="text-[9px] leading-none opacity-70 font-persian" dir="rtl">
+											{day.shamsiDay}
+										</span>
 									</div>
 								</div>
 							{:else}
