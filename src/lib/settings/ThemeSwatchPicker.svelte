@@ -33,7 +33,8 @@
 		'night',
 		'coffee',
 		'winter',
-		'web3hub'
+		'web3hub',
+		'yalda'
 	];
 
 	const DARK_THEMES = new Set([
@@ -48,7 +49,8 @@
 		'night',
 		'coffee',
 		'cyberpunk',
-		'web3hub'
+		'web3hub',
+		'yalda'
 	]);
 
 	type Tone = 'all' | 'light' | 'dark';
@@ -170,7 +172,9 @@
 					</div>
 				</div>
 				<div class="mt-1.5 flex items-center justify-between gap-1 px-0.5">
-					<span class="truncate text-xs font-medium text-base-content/80">{name}</span>
+					<span class="truncate text-xs font-medium text-base-content/80">
+						{name}{#if name === 'yalda'}<span class="ml-1 text-[10px]" aria-hidden="true">🌙</span>{/if}
+					</span>
 					{#if active}
 						<span
 							class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary text-primary-content"
@@ -210,7 +214,9 @@
 					</div>
 				</div>
 				<div class="mt-1.5 flex items-center justify-between gap-1 px-0.5">
-					<span class="truncate text-xs font-medium text-base-content/80">{name}</span>
+					<span class="truncate text-xs font-medium text-base-content/80">
+						{name}{#if name === 'yalda'}<span class="ml-1 text-[10px]" aria-hidden="true">🌙</span>{/if}
+					</span>
 					{#if active}
 						<span
 							class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary text-primary-content"

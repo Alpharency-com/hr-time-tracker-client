@@ -118,7 +118,7 @@ export default defineConfig(() => {
 							workbox: {
 								navigateFallback: pwaScope,
 								globPatterns: [
-									'**/*.{js,css,html,ico,png,svg,webmanifest,woff,woff2}'
+									'**/*.{js,css,html,ico,png,svg,webp,webmanifest,woff,woff2}'
 								],
 								globIgnores: ['**/version.json'],
 								runtimeCaching: [

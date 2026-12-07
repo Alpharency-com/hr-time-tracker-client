@@ -6,6 +6,9 @@
 			try {
 				const t = localStorage.getItem('theme');
 				if (t) document.documentElement.setAttribute('data-theme', t);
+				// Yalda festive effects are always on for the yalda theme: set early so moon/stars/clasp don't flash in
+				if (t === 'yalda')
+					document.documentElement.setAttribute('data-yalda-effects', 'on');
 			} catch (e) {
 				console.warn('Theme preload failed', e);
 			}

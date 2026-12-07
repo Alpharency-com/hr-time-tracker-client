@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '../app.css';
-	import { onMount, onDestroy, type Component } from 'svelte';
+	import { onMount, type Component } from 'svelte';
 	import { dev, version } from '$app/environment';
 	import { page } from '$app/stores';
 	import { gotoApp, appPath } from '$lib/navigation';
@@ -8,22 +8,23 @@
 		authToken,
 		user,
 		theme,
+		yaldaSeasonState,
 		customThemes,
-		backgroundAnimationEnabled,
-		statsPanelEnabled
+		sidebarCollapsed
 	} from '$lib/stores';
 	import { setAuthContext, getAuthContext } from '$lib/auth-context';
 	import Sidebar from '$lib/Sidebar.svelte';
 	import Navbar from '$lib/Navbar.svelte';
 	import '$lib/notifications'; // Initialize notification service
 	import { themeChange } from 'theme-change';
-	import { skipBackground } from '$lib/backgrounds/skipBackground';
 	import logger from '$lib/logger';
 	import { network } from '$lib/network';
 	import ToastContainer from '$lib/ToastContainer.svelte';
 	import { PersistQueryClientProvider } from '@tanstack/svelte-query-persist-client';
 	import { queryClient, queryPersistOptions } from '$lib/queryClient';
 	import { idlePrefetchRoutes } from '$lib/queries/prefetch';
+	import { getTehranToday } from '$lib/queries/timeEntries';
+	import { decideSeasonTheme } from '$lib/yalda/yaldaSeason';
 	import { auth } from '$lib/api';
 	import { SvelteQueryDevtools } from '@tanstack/svelte-query-devtools';
 	import SyncIndicator from '$lib/SyncIndicator.svelte';
@@ -42,19 +43,34 @@
 
 	let { children } = $props();
 	let isTauri = $state(false);
-	// Loaded on demand (the backgrounds pull in canvas/WebGL code) and skipped on
-	// phones / reduced motion — see skipBackground.
-	let Background = $state<Component | null>(null);
+	let YaldaOverlay = $state<Component | null>(null);
+	// Until the persisted theme loads, $theme is the default, so skip the effect
+	// (app.html already set data-yalda-effects) to avoid a remove/re-add blink.
+	let themeReady = $state(false);
 	$effect(() => {
-		if ($backgroundAnimationEnabled && !$skipBackground) {
-			import('$lib/BackgroundAnimation.svelte').then((m) => (Background = m.default));
-		} else {
-			Background = null;
+		if (!themeReady) return;
+		const active = $theme === 'yalda';
+		if (typeof document !== 'undefined') {
+			if (active) {
+				document.documentElement.setAttribute('data-yalda-effects', 'on');
+			} else {
+				document.documentElement.removeAttribute('data-yalda-effects');
+			}
 		}
+		let cancelled = false;
+		if (active) {
+			import('$lib/yalda/YaldaOverlay.svelte').then((m) => {
+				if (!cancelled) YaldaOverlay = m.default;
+			});
+		} else {
+			YaldaOverlay = null;
+		}
+		return () => {
+			cancelled = true;
+		};
 	});
 	let authInitialized = $state(false);
 	let drawerCheckbox = $state<HTMLInputElement>();
-	let statsCleanup: (() => void) | null = null;
 
 	// Set up authentication context
 	const authStore = setAuthContext();
@@ -62,6 +78,13 @@
 	onMount(async () => {
 		// Initialize theme-change immediately (no DOMContentLoaded wait)
 		themeChange(false);
+		theme.initialized.then(() => (themeReady = true));
+		// Seasonal auto-theme: wait for persisted values so we don't read the default 'light'.
+		Promise.all([theme.initialized, yaldaSeasonState.initialized]).then(([t, s]) => {
+			const r = decideSeasonTheme(getTehranToday(), t, s);
+			if (r.theme) theme.set(r.theme);
+			if (r.state !== s) yaldaSeasonState.set(r.state);
+		});
 		try {
 			const { getCurrentWindow } = await import('@tauri-apps/api/window');
 			const currentWindow = getCurrentWindow();
@@ -91,6 +114,11 @@
 					}
 				} else {
 					document.documentElement.setAttribute('data-theme', theme);
+				}
+				if (theme === 'yalda' && !isCustom) {
+					document.documentElement.setAttribute('data-yalda-effects', 'on');
+				} else {
+					document.documentElement.removeAttribute('data-yalda-effects');
 				}
 			});
 		} catch {
@@ -128,10 +156,6 @@
 		if ($authToken) {
 			idlePrefetchRoutes(['/timer', '/dashboard', '/entries']);
 		}
-	});
-
-	onDestroy(() => {
-		if (statsCleanup) statsCleanup();
 	});
 
 	// Apply theme to document
@@ -224,59 +248,6 @@
 
 	// Only show main layout for authenticated users
 	const showMainLayout = $derived($authToken && !isLoginPage);
-
-	$effect(() => {
-		if (typeof document === 'undefined') return;
-		if ($statsPanelEnabled && !statsCleanup) {
-			initStatsPanel().then((cleanup) => {
-				statsCleanup = cleanup;
-			});
-		} else if (!$statsPanelEnabled && statsCleanup) {
-			statsCleanup();
-			statsCleanup = null;
-		}
-	});
-
-	async function initStatsPanel() {
-		try {
-			const { default: Stats } = await import('stats.js');
-			const panels = [0, 1, 2]; // fps, ms, mb
-			const wrappers: HTMLElement[] = [];
-
-			panels.forEach((panel, idx) => {
-				const stats = new Stats();
-				stats.showPanel(panel);
-				const dom = stats.dom;
-				dom.style.position = 'fixed';
-				dom.style.left = `${8 + idx * 90}px`;
-				dom.style.top = '8px';
-				dom.style.zIndex = '2147483647';
-				dom.style.pointerEvents = 'none';
-				document.body.appendChild(dom);
-
-				let rafId: number;
-				const loop = () => {
-					stats.begin();
-					stats.end();
-					rafId = requestAnimationFrame(loop);
-				};
-				rafId = requestAnimationFrame(loop);
-
-				// store cleanup per panel
-				(wrappers as any).push({ dom, rafId });
-			});
-
-			return () => {
-				(wrappers as any).forEach((item: { dom: HTMLElement; rafId: number }, idx: number) => {
-					cancelAnimationFrame(item.rafId);
-					item.dom.remove();
-				});
-			};
-		} catch (err) {
-			logger.warn('Failed to init stats panel', err);
-			return null;
-		}
-	}
 </script>
 
 <svelte:head>
@@ -286,16 +257,11 @@
 </svelte:head>
 
 <PersistQueryClientProvider client={queryClient} persistOptions={queryPersistOptions}>
-	{#if Background}
-		<Background />
+	{#if YaldaOverlay}
+		<YaldaOverlay />
 	{/if}
 
 	{#if dev}
-		<!-- Debug info -->
-		<div class="fixed bottom-4 left-4 bg-black text-white p-2 rounded text-sm z-50">
-			Tauri detected: {isTauri ? 'Yes' : 'No'}
-		</div>
-
 		<!-- TanStack Query Devtools (dev only; toggle stored in localStorage) -->
 		<SvelteQueryDevtools />
 	{/if}
@@ -349,8 +315,21 @@
 						</div>
 					</div>
 				{/if}
+				{#if $theme === 'yalda'}
+					<img
+						src={`${base}/yalda/pomegranate-corner.webp`}
+						alt=""
+						aria-hidden="true"
+						class="yalda-content-pomegranate left-0 transition-[left] duration-300 ease-in-out {$sidebarCollapsed
+							? 'lg:left-[4.5rem]'
+							: 'lg:left-64'}"
+						decoding="async"
+						fetchpriority="low"
+					/>
+				{/if}
+
 				<!-- Main page content -->
-				<main class="flex-1 p-4 lg:p-6 pb-[calc(1rem+var(--tab-bar-height))] lg:pb-6">
+				<main class="relative z-[1] flex-1 p-4 lg:p-6 pb-[calc(1rem+var(--tab-bar-height))] lg:pb-6">
 					{@render children()}
 				</main>
 
@@ -385,5 +364,53 @@
 
 	main {
 		flex: 1;
+	}
+
+	.yalda-content-pomegranate {
+		position: fixed;
+		bottom: 0;
+		z-index: 0;
+		width: clamp(170px, 18vw, 250px);
+		height: auto;
+		pointer-events: none;
+		user-select: none;
+		opacity: 0.72;
+		mix-blend-mode: lighten;
+		animation: yalda-corner-fade 600ms ease-out;
+		-webkit-mask-image: radial-gradient(ellipse 88% 88% at 16% 86%, #000 58%, transparent 98%);
+		mask-image: radial-gradient(ellipse 88% 88% at 16% 86%, #000 58%, transparent 98%);
+	}
+
+	@keyframes yalda-corner-fade {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.yalda-content-pomegranate {
+			animation: none;
+		}
+	}
+
+	@media (max-height: 520px) {
+		.yalda-content-pomegranate {
+			display: none;
+		}
+	}
+
+	@media (max-width: 1023px) {
+		.yalda-content-pomegranate {
+			bottom: var(--tab-bar-height, 3.5rem);
+			width: 165px;
+			opacity: 0.65;
+		}
+	}
+
+	@media (max-width: 767px) {
+		.yalda-content-pomegranate {
+			width: 115px;
+			opacity: 0.52;
+		}
 	}
 </style>

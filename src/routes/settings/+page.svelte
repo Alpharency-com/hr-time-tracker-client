@@ -19,8 +19,6 @@
 		Minimize2,
 		DoorClosed,
 		Power,
-		Waves,
-		Gauge,
 		RefreshCw,
 		Timer,
 		Wifi,
@@ -36,22 +34,16 @@
 		minimizeToTray,
 		closeToTray,
 		autostart,
-		backgroundAnimationEnabled,
-		backgroundAnimationStyle,
-		oceanWaveCharacter,
-		statsPanelEnabled,
 		autoRefreshEnabled,
 		refreshInterval,
 		refreshOnReconnect,
 		refreshOnlyWhenVisible,
 		isAdmin,
-		user,
-		type BackgroundAnimationStyle
+		user
 	} from '$lib/stores';
 	import { useProjects } from '$lib/queries/timeEntries';
 	import { useTagsQuery } from '$lib/queries/tags';
 
-	import { skipBackground } from '$lib/backgrounds/skipBackground';
 	import { network, pingBaseUrl, type BaseUrlPingResult } from '$lib/network';
 	import { addToast } from '$lib/toast';
 	import { pwaNeedRefresh, pwaNativeInstall, pwaManualInstall } from '$lib/pwa/availability';
@@ -77,10 +69,6 @@
 	let localMinimizeToTray = $state($minimizeToTray);
 	let localCloseToTray = $state($closeToTray);
 	let localAutostart = $state($autostart);
-	let localBackgroundAnimation = $state($backgroundAnimationEnabled);
-	let localBackgroundStyle = $state($backgroundAnimationStyle);
-	let localOceanCharacter = $state($oceanWaveCharacter);
-	let localStatsPanel = $state($statsPanelEnabled);
 
 	// Data refresh settings
 	let localAutoRefreshEnabled = $state($autoRefreshEnabled);
@@ -98,10 +86,6 @@
 		localMinimizeToTray = $minimizeToTray;
 		localCloseToTray = $closeToTray;
 		localAutostart = $autostart;
-		localBackgroundAnimation = $backgroundAnimationEnabled;
-		localBackgroundStyle = $backgroundAnimationStyle;
-		localOceanCharacter = $oceanWaveCharacter;
-		localStatsPanel = $statsPanelEnabled;
 		localAutoRefreshEnabled = $autoRefreshEnabled;
 		localRefreshInterval = $refreshInterval;
 		localRefreshOnReconnect = $refreshOnReconnect;
@@ -115,9 +99,6 @@
 	// Tray, autostart and the native updater only exist in the desktop shell;
 	// phones and plain browsers never see those settings.
 	const isDesktop = $derived(isTauri || isTauriApp);
-	// Behavior only holds desktop window/startup options, the background and the
-	// FPS overlay — on phones none of them apply, so the whole section goes.
-	const showBehavior = $derived(isDesktop || !$skipBackground);
 	let updateStatus = $state<
 		'idle' | 'checking' | 'available' | 'up-to-date' | 'downloading' | 'installed' | 'error'
 	>('idle');
@@ -133,7 +114,7 @@
 	let activeSection = $state('appearance');
 	const sections = $derived([
 		{ id: 'appearance', label: 'Appearance' },
-		...(showBehavior ? [{ id: 'behavior', label: 'Behavior' }] : []),
+		...(isDesktop ? [{ id: 'behavior', label: 'Behavior' }] : []),
 		{ id: 'data', label: 'Data & Sync' },
 		...(isDesktop ? [{ id: 'updates', label: 'Updates' }] : []),
 		...($isAdmin ? [{ id: 'team', label: 'Team' }] : []),
@@ -169,40 +150,6 @@
 		localRefreshInterval = value;
 		intervalOpen = false;
 		saveDataRefreshSettings();
-	}
-
-	// Background style — the same custom dropdown pattern as refresh interval
-	const backgroundOptions: { value: BackgroundAnimationStyle; label: string }[] = [
-		{ value: 'drift', label: 'Aurora Drift' },
-		{ value: 'wave', label: 'Wave' },
-		{ value: 'bokeh', label: 'Bokeh Float' },
-		{ value: 'ocean', label: 'Ocean' },
-		{ value: 'nebula', label: 'Nebula' },
-		{ value: 'lattice', label: 'Lattice' }
-	];
-	const backgroundLabel = $derived(
-		backgroundOptions.find((o) => o.value === localBackgroundStyle)?.label ??
-			backgroundOptions[0].label
-	);
-	let backgroundOpen = $state(false);
-	let backgroundMenuEl = $state<HTMLDivElement>();
-
-	// Close the background dropdown on outside click
-	$effect(() => {
-		if (!backgroundOpen) return;
-		const onDocMouseDown = (e: MouseEvent) => {
-			if (backgroundMenuEl && !backgroundMenuEl.contains(e.target as Node)) {
-				backgroundOpen = false;
-			}
-		};
-		document.addEventListener('mousedown', onDocMouseDown);
-		return () => document.removeEventListener('mousedown', onDocMouseDown);
-	});
-
-	function selectBackground(value: BackgroundAnimationStyle) {
-		localBackgroundStyle = value;
-		backgroundOpen = false;
-		saveBackgroundStyle();
 	}
 
 	// Workspace stats for the About section
@@ -361,7 +308,6 @@
 	function saveTraySettings() {
 		minimizeToTray.set(localMinimizeToTray);
 		closeToTray.set(localCloseToTray);
-		backgroundAnimationEnabled.set(localBackgroundAnimation);
 	}
 
 	async function saveAutostart() {
@@ -376,22 +322,6 @@
 		} catch (err) {
 			console.warn('Autostart not available:', err);
 		}
-	}
-
-	function saveBackgroundAnimation() {
-		backgroundAnimationEnabled.set(localBackgroundAnimation);
-	}
-
-	function saveBackgroundStyle() {
-		backgroundAnimationStyle.set(localBackgroundStyle);
-	}
-
-	function saveOceanCharacter() {
-		oceanWaveCharacter.set(localOceanCharacter);
-	}
-
-	function saveStatsPanel() {
-		statsPanelEnabled.set(localStatsPanel);
 	}
 
 	function saveDataRefreshSettings() {
@@ -661,201 +591,72 @@
 			<ThemeSwatchPicker />
 		</SectionCard>
 
-		{#if showBehavior}
-			<!-- Behavior -->
-			<SectionCard
-				id="behavior"
-				icon={SlidersHorizontal}
-				title="Behavior"
-				description={isDesktop ? 'Window, startup, and system behavior' : 'Display and performance'}
-			>
-				{#if isDesktop}
-					<p class="mb-1 mt-1 text-xs font-semibold uppercase tracking-wide text-base-content/50">
-						Window
-					</p>
-					<div class="divide-y divide-base-200">
-						<SettingRow
-							icon={Minimize2}
-							title="Minimize to tray"
-							description="Keep running in the system tray when minimized"
-						>
-							<SettingToggle
-								checked={localMinimizeToTray}
-								label="Minimize to tray"
-								onChange={(v) => {
-									localMinimizeToTray = v;
-									saveTraySettings();
-								}}
-							/>
-						</SettingRow>
-						<SettingRow
-							icon={DoorClosed}
-							title="Close to tray"
-							description="Keep running in the tray when the window is closed"
-						>
-							<SettingToggle
-								checked={localCloseToTray}
-								label="Close to tray"
-								onChange={(v) => {
-									localCloseToTray = v;
-									saveTraySettings();
-								}}
-							/>
-						</SettingRow>
-					</div>
-
-					<p class="mb-1 mt-5 text-xs font-semibold uppercase tracking-wide text-base-content/50">
-						System
-					</p>
-				{/if}
+		<!-- Behavior -->
+		{#if isDesktop}
+		<SectionCard
+			id="behavior"
+			icon={SlidersHorizontal}
+			title="Behavior"
+			description="Window, startup, and system behavior"
+		>
+			{#if isDesktop}
+				<p class="mb-1 mt-1 text-xs font-semibold uppercase tracking-wide text-base-content/50">
+					Window
+				</p>
 				<div class="divide-y divide-base-200">
-					{#if isDesktop}
-						<SettingRow
-							icon={Power}
-							title="Start with system"
-							description="Launch automatically when you sign in"
-						>
-							<SettingToggle
-								checked={localAutostart}
-								label="Start with system"
-								onChange={(v) => {
-									localAutostart = v;
-									saveAutostart();
-								}}
-							/>
-						</SettingRow>
-					{/if}
-					{#if !$skipBackground}
-						<SettingRow
-							icon={Waves}
-							title="Animated background"
-							description="A subtle animated background behind the app"
-						>
-							<SettingToggle
-								checked={localBackgroundAnimation}
-								label="Animated background"
-								onChange={(v) => {
-									localBackgroundAnimation = v;
-									saveBackgroundAnimation();
-								}}
-							/>
-						</SettingRow>
-						{#if localBackgroundAnimation}
-							<SettingRow
-								icon={Waves}
-								title="Background style"
-								description="Aurora Drift · Wave · Bokeh Float · Ocean · Nebula · Lattice"
-							>
-								<div class="relative" bind:this={backgroundMenuEl}>
-									<button
-										type="button"
-										class="btn btn-sm gap-1.5 border border-base-300 bg-base-100 font-normal hover:bg-base-200"
-										aria-haspopup="listbox"
-										aria-expanded={backgroundOpen}
-										onclick={() => (backgroundOpen = !backgroundOpen)}
-									>
-										{backgroundLabel}
-										<ChevronDown
-											size={14}
-											class={backgroundOpen
-												? 'rotate-180 transition-transform'
-												: 'transition-transform'}
-										/>
-									</button>
-									{#if backgroundOpen}
-										<ul
-											role="listbox"
-											class="absolute right-0 z-30 mt-1.5 w-44 overflow-hidden rounded-xl border border-base-300 bg-base-100 p-1 shadow-xl"
-										>
-											{#each backgroundOptions as opt (opt.value)}
-												<li role="option" aria-selected={opt.value === localBackgroundStyle}>
-													<button
-														type="button"
-														class="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm {opt.value ===
-														localBackgroundStyle
-															? 'bg-primary/10 font-medium text-primary'
-															: 'text-base-content/80 hover:bg-base-200'}"
-														onclick={() => selectBackground(opt.value)}
-													>
-														{opt.label}
-														{#if opt.value === localBackgroundStyle}
-															<Check size={14} />
-														{/if}
-													</button>
-												</li>
-											{/each}
-										</ul>
-									{/if}
-								</div>
-								{#if localBackgroundStyle === 'ocean'}
-									<div
-										class="mt-2 flex max-w-[13rem] items-start gap-1.5 text-xs leading-snug text-warning"
-									>
-										<svg
-											class="mt-px h-3.5 w-3.5 shrink-0"
-											fill="none"
-											stroke="currentColor"
-											viewBox="0 0 24 24"
-										>
-											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2"
-												d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-											/>
-										</svg>
-										<span
-											>Heavy — real-time FFT ocean sim (~50&nbsp;MB GPU). Try a lighter style on
-											low-end machines.</span
-										>
-									</div>
-								{/if}
-							</SettingRow>
-							{#if localBackgroundStyle === 'ocean'}
-								<SettingRow
-									icon={Waves}
-									title="Wave character"
-									description="Calm glassy swells ↔ stormy chop"
-								>
-									<div class="w-36 sm:w-44">
-										<input
-											type="range"
-											min="0"
-											max="1"
-											step="0.05"
-											value={localOceanCharacter}
-											oninput={(e) => {
-												localOceanCharacter = Number(e.currentTarget.value);
-												saveOceanCharacter();
-											}}
-											class="range range-primary range-xs"
-											aria-label="Wave character"
-										/>
-										<div class="flex justify-between text-xs text-base-content/50 mt-1">
-											<span>Calm</span>
-											<span>Stormy</span>
-										</div>
-									</div>
-								</SettingRow>
-							{/if}
-						{/if}
-					{/if}
 					<SettingRow
-						icon={Gauge}
-						title="Performance stats panel"
-						description="FPS and memory overlay in the top-left"
+						icon={Minimize2}
+						title="Minimize to tray"
+						description="Keep running in the system tray when minimized"
 					>
 						<SettingToggle
-							checked={localStatsPanel}
-							label="Performance stats panel"
+							checked={localMinimizeToTray}
+							label="Minimize to tray"
 							onChange={(v) => {
-								localStatsPanel = v;
-								saveStatsPanel();
+								localMinimizeToTray = v;
+								saveTraySettings();
+							}}
+						/>
+					</SettingRow>
+					<SettingRow
+						icon={DoorClosed}
+						title="Close to tray"
+						description="Keep running in the tray when the window is closed"
+					>
+						<SettingToggle
+							checked={localCloseToTray}
+							label="Close to tray"
+							onChange={(v) => {
+								localCloseToTray = v;
+								saveTraySettings();
 							}}
 						/>
 					</SettingRow>
 				</div>
-			</SectionCard>
+
+				<p class="mb-1 mt-5 text-xs font-semibold uppercase tracking-wide text-base-content/50">
+					System
+				</p>
+			{/if}
+			<div class="divide-y divide-base-200">
+				{#if isDesktop}
+					<SettingRow
+						icon={Power}
+						title="Start with system"
+						description="Launch automatically when you sign in"
+					>
+						<SettingToggle
+							checked={localAutostart}
+							label="Start with system"
+							onChange={(v) => {
+								localAutostart = v;
+								saveAutostart();
+							}}
+						/>
+					</SettingRow>
+				{/if}
+			</div>
+		</SectionCard>
 		{/if}
 
 		<!-- Data & Sync -->

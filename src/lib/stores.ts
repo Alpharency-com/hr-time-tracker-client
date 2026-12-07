@@ -262,6 +262,10 @@ export type BaseUrlHistoryEntry = {
 
 export const baseUrlHistory = createPersistentStore<BaseUrlHistoryEntry[]>('baseUrlHistory', []);
 export const theme = createPersistentStore<string>('theme', 'light');
+export const yaldaSeasonState = createPersistentStore<{
+	year: number;
+	prevTheme: string | null;
+} | null>('yaldaSeasonState', null);
 export const customThemes = createPersistentStore<Record<string, Record<string, string>>>(
 	'customThemes',
 	{}
@@ -297,17 +301,6 @@ export const timeEntriesDisplayMode = createPersistentStore<string>(
 	'timeEntriesDisplayMode',
 	'window'
 );
-export const backgroundAnimationEnabled = createPersistentStore<boolean>(
-	'backgroundAnimationEnabled',
-	true
-);
-export type BackgroundAnimationStyle = 'drift' | 'wave' | 'bokeh' | 'ocean' | 'nebula' | 'lattice';
-export const backgroundAnimationStyle = createPersistentStore<BackgroundAnimationStyle>(
-	'backgroundAnimationStyle',
-	'drift'
-);
-export const oceanWaveCharacter = createPersistentStore<number>('oceanWaveCharacter', 0.5); // 0 calm swells — 1 stormy chop
-export const statsPanelEnabled = createPersistentStore<boolean>('statsPanelEnabled', false);
 export const timerRefreshInterval = createPersistentStore<number>('timerRefreshInterval', 30000); // Default: 30 seconds (30000ms)
 
 // Auto-refresh settings

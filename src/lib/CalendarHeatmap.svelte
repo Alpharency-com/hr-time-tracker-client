@@ -2,6 +2,7 @@
 	import { useAllTimeEntriesInRange, getTehranToday } from '$lib/queries/timeEntries';
 	import type { TimeEntry } from '$lib/api';
 	import { network } from '$lib/network';
+	import { theme } from '$lib/stores';
 	import { DAY_LABELS_SAT_FIRST, formatDuration, formatLocalDate } from '$lib/reports/analytics';
 	import { formatShamsiMonthRange, toShamsiParts } from '$lib/jalali';
 	import '@fontsource/vazirmatn/arabic-400.css';
@@ -181,14 +182,20 @@
 		if (confettiFiredFor.has(day.date) || day.value < 8 * 3600) return;
 		confettiFiredFor.add(day.date);
 		const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+		const origin = {
+			x: (rect.left + rect.width / 2) / window.innerWidth,
+			y: (rect.top + rect.height / 2) / window.innerHeight
+		};
+		if ($theme === 'yalda') {
+			const { fireYaldaBurst } = await import('$lib/yalda/yaldaConfetti');
+			fireYaldaBurst(origin);
+			return;
+		}
 		await confetti({
 			particleCount: 30,
 			spread: 60,
 			startVelocity: 40,
-			origin: {
-				x: (rect.left + rect.width / 2) / window.innerWidth,
-				y: (rect.top + rect.height / 2) / window.innerHeight
-			},
+			origin,
 			ticks: 30,
 			gravity: 0.9,
 			scalar: 2,

@@ -13,6 +13,8 @@ import {
 	type TimeEntry
 } from '$lib/api';
 import { queryKeys } from './keys';
+import { get } from 'svelte/store';
+import { theme } from '$lib/stores';
 import { resolveTagsFromCache } from './tags';
 
 /** Today's date (YYYY-MM-DD) in Asia/Tehran — the server's configured timezone. */
@@ -321,6 +323,13 @@ export function useStopTimerMutation() {
 		},
 		onError: (_err, _id, context) => {
 			queryClient.setQueryData(queryKeys.timeEntries.active, context?.previous ?? null);
+		},
+		onSuccess: () => {
+			if (typeof window !== 'undefined' && get(theme) === 'yalda') {
+				void import('$lib/yalda/yaldaConfetti').then(({ fireYaldaTimerStop }) => {
+					fireYaldaTimerStop();
+				});
+			}
 		},
 		onSettled: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.timeEntries.all });

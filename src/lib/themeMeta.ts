@@ -19,7 +19,7 @@
  * The static `theme_color` in manifest.webmanifest (splash) stays baked in.
  */
 
-import { resolveCssColor, hexLuminance } from './backgrounds/themeColors';
+import { resolveCssColor, hexLuminance } from './themeColors';
 
 const CANDIDATE_VARS = [
 	// Surface (matches the sticky app bar). DaisyUI v5 then v4 names.
