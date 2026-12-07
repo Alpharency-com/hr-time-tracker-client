@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.8.2 (2026-12-07)
+
+- Style: Increase font sizes in the dashboard Month Activity calendar (month header, weekday labels, and Gregorian/Shamsi day numbers) for improved readability
+
 ## 1.8.1 (2026-12-07)
 
 - Feat: Dashboard Month Activity — add Persian-script Shamsi (Jalali) calendar dates to the month header, dual-date day tiles, and hover tooltips using the bundled Vazirmatn font
