@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.9.0 (2026-12-07)
+
+- Feat: Shab-e Yalda (شب یلدا) theme — Persian-carpet palette (midnight indigo, pomegranate garnet, pistachio, candle gold) with a crescent moon and starfield, gilded termeh card clasps, gently falling pomegranates and twinkling khatam stars, corner pomegranate artwork, and Yalda confetti when stopping a timer or hovering 8h+ days in Month Activity (animations respect reduced-motion)
+- Feat: Yalda season auto-theme — everyone gets the Yalda theme from 28 Azar to 1 Dey (Tehran time) once per year; each user's previous theme is restored afterwards, and switching away mid-season is respected
+- Chore: Remove animated backgrounds (Aurora Drift, Wave, Bokeh Float, Ocean, Nebula, Lattice), their settings and the three.js dependency
+- Chore: Remove the performance stats panel setting and the stats.js dependency; Settings → Behavior is desktop-only again
+- Test: Add unit tests for Yalda season dates/theme restore and Yalda confetti
+
 ## 1.8.2 (2026-12-07)
 
 - Style: Increase font sizes in the dashboard Month Activity calendar (month header, weekday labels, and Gregorian/Shamsi day numbers) for improved readability
