@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.8.1 (2026-12-07)
+
+- Feat: Dashboard Month Activity — add Persian-script Shamsi (Jalali) calendar dates to the month header, dual-date day tiles, and hover tooltips using the bundled Vazirmatn font
+- Test: Add unit tests for Shamsi/Jalali date conversion and month range formatting (including leap-year Nowruz transitions)
+
 ## 1.5.0 (2026-08-28)
 
 - Feat: Animated backgrounds — six theme-aware variants (Aurora Drift, Wave, Bokeh Float, Ocean, Nebula, Lattice) selectable in Settings, re-tinting live with the active theme
