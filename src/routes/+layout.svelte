@@ -25,6 +25,7 @@
 	import { idlePrefetchRoutes } from '$lib/queries/prefetch';
 	import { getTehranToday } from '$lib/queries/timeEntries';
 	import { decideSeasonTheme } from '$lib/yalda/yaldaSeason';
+	import { moonPhase, moonSvgDataUri, yaldaNight } from '$lib/yalda/yaldaMoon';
 	import { auth } from '$lib/api';
 	import { SvelteQueryDevtools } from '@tanstack/svelte-query-devtools';
 	import SyncIndicator from '$lib/SyncIndicator.svelte';
@@ -53,8 +54,13 @@
 		if (typeof document !== 'undefined') {
 			if (active) {
 				document.documentElement.setAttribute('data-yalda-effects', 'on');
+				document.documentElement.style.setProperty(
+					'--yalda-moon',
+					moonSvgDataUri(moonPhase(yaldaNight(getTehranToday())))
+				);
 			} else {
 				document.documentElement.removeAttribute('data-yalda-effects');
+				document.documentElement.style.removeProperty('--yalda-moon');
 			}
 		}
 		let cancelled = false;

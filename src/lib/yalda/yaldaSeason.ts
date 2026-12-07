@@ -11,7 +11,7 @@ const fmt = new Intl.DateTimeFormat('en-u-ca-persian-nu-latn', {
 });
 
 /** Numeric Shamsi parts for a Gregorian 'YYYY-MM-DD' (already the Tehran date). */
-function shamsi(todayIso: string) {
+export function shamsi(todayIso: string) {
 	const [y, m, d] = todayIso.split('-').map(Number);
 	const p = Object.fromEntries(
 		fmt.formatToParts(new Date(Date.UTC(y, m - 1, d, 12))).map((x) => [x.type, Number(x.value)])
