@@ -225,9 +225,9 @@
 				>
 					‹
 				</button>
-				<div class="min-w-32 text-center leading-tight">
-					<div class="tabular-nums">{monthLabel}</div>
-					<div class="text-[10px] font-normal text-base-content/60 font-persian" dir="rtl">
+				<div class="min-w-36 text-center leading-tight">
+					<div class="text-sm tabular-nums">{monthLabel}</div>
+					<div class="text-xs font-normal text-base-content/60 font-persian" dir="rtl">
 						{shamsiMonthLabel}
 					</div>
 				</div>
@@ -252,7 +252,7 @@
 		{:else}
 			<div class="w-full max-w-md mx-auto flex-1 flex flex-col justify-center gap-1.5">
 				<!-- Weekday labels -->
-				<div class="grid grid-cols-7 gap-1.5 text-[10px] text-base-content/60 text-center">
+				<div class="grid grid-cols-7 gap-1.5 text-xs text-base-content/60 text-center">
 					{#each DAY_LABELS_SAT_FIRST as label}
 						<div>{label}</div>
 					{/each}
@@ -269,7 +269,7 @@
 									<div
 										role="img"
 										aria-label={dayLabel(day)}
-										class="aspect-square rounded-md flex flex-col items-center justify-center gap-0.5 tabular-nums transition-transform hover:scale-110 {levelClasses[
+										class="aspect-square rounded-md flex flex-col items-center justify-center gap-0.5 sm:gap-1 tabular-nums transition-transform hover:scale-110 {levelClasses[
 											levelOf(day.value)
 										]} {day.date === todayStr
 											? 'ring-2 ring-primary ring-offset-1 ring-offset-base-100 font-bold'
@@ -279,8 +279,11 @@
 										onmouseenter={(e) => handleDayHover(e, day)}
 										onmouseleave={() => resetConfettiForDay(day.date)}
 									>
-										<span class="text-[11px] leading-none">{day.day}</span>
-										<span class="text-[9px] leading-none opacity-70 font-persian" dir="rtl">
+										<span class="text-xs sm:text-sm leading-none font-medium">{day.day}</span>
+										<span
+											class="text-[11px] sm:text-xs leading-none opacity-75 font-persian"
+											dir="rtl"
+										>
 											{day.shamsiDay}
 										</span>
 									</div>
