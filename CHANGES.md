@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.9.2 (2026-12-10)
+
+- Fix: Timer readout no longer overflows its card (clipped digits overlapping Today's Sessions) on mid-width windows — it now scales with the card width
+
 ## 1.9.1 (2026-12-07)
 
 - Feat: Yalda moon matches the real moon phase on each year's Yalda night (30 Azar, Tehran) — a waxing gibbous, about 95% lit, for Yalda 1405 (2026-12-21) — with the crescent kept as a fallback before the app loads

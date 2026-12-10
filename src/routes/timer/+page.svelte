@@ -779,7 +779,11 @@
 		<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] items-start">
 			<!-- Workbench: the running timer, or the start form -->
 			{#if activeEntry || isStartingTimer}
-				<section class="card bg-base-100 border border-base-300" aria-label="Running timer">
+				<section
+						class="card bg-base-100 border border-base-300 min-w-0"
+						style="container-type: inline-size;"
+						aria-label="Running timer"
+					>
 					<div class="card-body gap-6 p-4 sm:p-6">
 						<p class="text-sm font-medium {activeEntry ? 'text-success' : 'text-base-content/70'}">
 							{activeEntry ? 'In Progress' : 'Starting...'}
@@ -788,7 +792,8 @@
 						{#if activeEntry}
 							<!-- The readout is the object this page is known by -->
 							<p
-								class="font-mono tabular-nums text-5xl min-[400px]:text-6xl sm:text-7xl lg:text-8xl font-semibold leading-none text-base-content"
+								style="font-size: clamp(2rem, 15cqw, 6rem);"
+									class="font-mono tabular-nums whitespace-nowrap font-semibold leading-none text-base-content"
 								role="timer"
 								aria-label="Elapsed time"
 							>
