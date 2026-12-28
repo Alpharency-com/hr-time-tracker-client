@@ -41,6 +41,8 @@ export default defineConfig(() => {
 				? [
 						SvelteKitPWA({
 							strategies: 'generateSW',
+							// The CDN can serve the previous sw.js for hours after a deploy.
+							filename: `sw-${pkg.version}.js`,
 							registerType: 'prompt',
 							injectRegister: false,
 							includeAssets: [

@@ -234,6 +234,9 @@ if (mode === 'pages') {
 	}
 
 	const swPath = path.join(buildDir, 'sw.js');
+	const worker = `sw-${pkg.version}.js`;
+	check('registers a release-specific worker', jsBundleContains([worker]));
+	check('older clients get the same worker', readFileSync(swPath).equals(readFileSync(path.join(buildDir, worker))));
 	check('sw.js emitted (PWA)', existsSync(swPath));
 	check(
 		'sw.js non-empty',
@@ -278,7 +281,7 @@ if (mode === 'pages') {
 		);
 		console.log('  1. App loads, login → dashboard works');
 		console.log('  2. DevTools → Application → Manifest: no errors');
-		console.log('  3. DevTools → Application → Service Workers: sw.js with scope /');
+		console.log('  3. DevTools → Application → Service Workers: versioned worker with scope /');
 		console.log('  4. DevTools → Network → Offline → reload /timer → app-shell renders');
 		console.log(`  5. Direct load http://localhost:4173/timer renders (fallback)`);
 		console.log('  6. Console has no __TAURI__ / autostart exceptions');
@@ -304,6 +307,7 @@ if (mode === 'pages') {
 		// shared); the file itself is absent so Tauri never registers anything.
 	}
 	check('no sw.js in desktop build (PWA skipped)', !existsSync(path.join(buildDir, 'sw.js')));
+	check('no versioned service worker in desktop build', !readdirSync(buildDir).some(name => /^sw-.*\.js$/.test(name)));
 	check(
 		'no manifest.webmanifest in desktop build (PWA skipped)',
 		!existsSync(path.join(buildDir, 'manifest.webmanifest'))

@@ -233,10 +233,8 @@
 
 							const check = () => {
 								void checkDeployedVersion();
-								if (registration.installing || !navigator.onLine) return;
-								void fetch(`${swUrl}?t=${Date.now()}`, { cache: 'no-store' })
-									.then(() => registration.update())
-									.catch((err) => logger.debug('SW update check failed', err));
+								// The next release has a different worker URL. Keep polling
+								// version.json instead of repeatedly fetching the old worker.
 								if (registration.waiting && navigator.serviceWorker.controller) {
 									markNeedsRefresh();
 								}

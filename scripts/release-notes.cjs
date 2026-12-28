@@ -17,6 +17,8 @@ function releaseNotes(desktop) {
 module.exports = releaseNotes;
 
 if (require.main === module && process.env.ENABLE_PWA === 'true') {
+	// Older clients still check the unversioned URL.
+	fs.copyFileSync(`build/sw-${version}.js`, 'build/sw.js');
 	// Preserve the unique build ID SvelteKit uses for its own update check.
 	const file = 'build/_app/version.json';
 	const metadata = JSON.parse(fs.readFileSync(file, 'utf8'));

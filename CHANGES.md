@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.9.4 (2026-12-28)
+
+- Fixed an issue where a cached copy of the previous release could prevent the web app from working offline after an update.
+- Choose Later to keep working, then open Update in the toolbar to review the changes again when you’re ready.
+
 ## 1.9.3 (2026-12-28)
 
 - See the version and changes before updating. You can also find the installed version’s notes in Settings → About.
