@@ -3,6 +3,9 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { readFileSync } from 'node:fs';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+// SvelteKit loads this config again in build workers. Share one ID so the
+// fallback HTML and the client bundle use the same bootstrap variable.
+process.env.FTT_BUILD_ID ??= String(Date.now());
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -38,7 +41,7 @@ const config = {
 		// deploy. The client polls this (bypassing the SW cache) to notice
 		// updates even when GitHub's CDN still has the old `sw.js`.
 		version: {
-			name: `${pkg.version}-${Date.now()}`,
+			name: `${pkg.version}-${process.env.FTT_BUILD_ID}`,
 			pollInterval: 20000
 		}
 	}

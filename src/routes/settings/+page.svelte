@@ -47,6 +47,7 @@
 	import { network, pingBaseUrl, type BaseUrlPingResult } from '$lib/network';
 	import { addToast } from '$lib/toast';
 	import { pwaNeedRefresh, pwaNativeInstall, pwaManualInstall } from '$lib/pwa/availability';
+	import ReleaseNotes from '$lib/ReleaseNotes.svelte';
 	import { dev } from '$app/environment';
 
 	import { onMount, untrack } from 'svelte';
@@ -107,7 +108,7 @@
 	let updateProgress = $state<{ downloaded: number; total?: number } | null>(null);
 	let pendingUpdate = $state<any | null>(null);
 	const updateEndpointUrl =
-		'https://github.com/Ali-Fani/project_ftt_frontend/releases/latest/download/latest.json';
+		'https://github.com/Alpharency-com/hr-time-tracker-client/releases/latest/download/latest.json';
 	let updateProxyUrl = $state('');
 
 	// Scrollspy — which section is currently in view
@@ -813,14 +814,10 @@
 					</SettingRow>
 					{#if updateStatus === 'available'}
 						<div class="py-3">
-							<button class="btn btn-accent btn-sm" onclick={downloadAndInstallUpdate}>
+							<ReleaseNotes current={appVersion} target={updateInfo?.version} notes={updateInfo?.notes} />
+							<button class="btn btn-accent btn-sm mt-3" onclick={downloadAndInstallUpdate}>
 								Download & Install
 							</button>
-							{#if updateInfo?.notes}
-								<div class="mt-3 whitespace-pre-wrap text-sm text-base-content/80">
-									{updateInfo.notes}
-								</div>
-							{/if}
 						</div>
 					{/if}
 					{#if updateProgress?.total}
@@ -899,7 +896,7 @@
 						<button
 							type="button"
 							class="btn btn-sm btn-primary"
-							onclick={() => window.dispatchEvent(new Event('pwa-user-reload'))}>Reload</button
+							onclick={() => window.dispatchEvent(new Event('pwa-show-update'))}>View update</button
 						>
 					</SettingRow>
 				{:else if $pwaNativeInstall || $pwaManualInstall}
@@ -929,6 +926,10 @@
 								: ''}
 					</span>
 				</SettingRow>
+				<details class="py-3 text-sm">
+					<summary class="cursor-pointer font-medium">What’s new in v{appVersion}</summary>
+					<p class="mt-2 whitespace-pre-line">{__RELEASE_NOTES__}</p>
+				</details>
 				<SettingRow icon={Monitor} title="Platform" description="Operating system and app shell">
 					<div class="flex items-center gap-2">
 						<span class="text-sm font-medium text-base-content/70">{osLabel || '…'}</span>

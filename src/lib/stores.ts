@@ -140,10 +140,7 @@ interface PersistentStore<T> extends Writable<T> {
 function createPersistentStore<T>(key: string, initialValue: T): PersistentStore<T> {
 	let store: any;
 	let isInitialized = false;
-	// Keep track of subscribers while waiting for initialization
-	let pendingSubscribers: Array<(value: T) => void> = [];
-	// Track subscribers that unsubscribed before initialization completed
-	const cleanedUpBeforeInit = new WeakSet<(value: T) => void>();
+	const pendingSubscribers = new Set<() => void>();
 	// Promise that resolves when initialization is complete
 	let initResolve: (value: T) => void;
 	const initPromise = new Promise<T>((resolve) => {
@@ -159,13 +156,9 @@ function createPersistentStore<T>(key: string, initialValue: T): PersistentStore
 		// Resolve the initialization promise
 		initResolve(loadedValue);
 
-		// Notify any pending subscribers (skip those that unsubscribed before init)
-		pendingSubscribers.forEach((run) => {
-			if (!cleanedUpBeforeInit.has(run)) {
-				run(loadedValue);
-			}
-		});
-		pendingSubscribers = [];
+		// Subscribe early listeners to future changes as well as the initial value.
+		pendingSubscribers.forEach((subscribe) => subscribe());
+		pendingSubscribers.clear();
 
 		// Subscribe to changes and save to Tauri store
 		store.subscribe((value: T) => {
@@ -184,16 +177,14 @@ function createPersistentStore<T>(key: string, initialValue: T): PersistentStore
 	return {
 		subscribe: (run: any) => {
 			if (!isInitialized) {
-				// Store subscriber to call once initialized
-				pendingSubscribers.push(run);
+				let unsubscribe: (() => void) | undefined;
+				const subscribe = () => {
+					unsubscribe = store.subscribe(run);
+				};
+				pendingSubscribers.add(subscribe);
 				return () => {
-					// Mark as cleaned up to prevent calling after unsubscribe
-					cleanedUpBeforeInit.add(run);
-					// Cleanup: remove from pending subscribers
-					const index = pendingSubscribers.indexOf(run);
-					if (index > -1) {
-						pendingSubscribers.splice(index, 1);
-					}
+					pendingSubscribers.delete(subscribe);
+					unsubscribe?.();
 				};
 			}
 			// Already initialized, subscribe normally
@@ -371,10 +362,6 @@ export function globalLogout(autoLogout = false, customMessage?: string) {
 	// Reset stores
 	authToken.set(null);
 	user.set(null);
-
-	// Reset the baseUrl tracking so that the next app load won't trigger logout
-	hasLoadedInitialBaseUrl = false;
-	previousBaseUrl = null;
 
 	// Show alert with appropriate message based on context
 	let message = '';

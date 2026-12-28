@@ -5,6 +5,7 @@
 	import { base } from '$app/paths';
 	import { pwaInfo } from 'virtual:pwa-info';
 	import logger from '$lib/logger';
+	import ReleaseNotes from '$lib/ReleaseNotes.svelte';
 	import {
 		pwaNativeInstall,
 		pwaManualInstall,
@@ -38,6 +39,7 @@
 	type PromptHolder = { deferredPrompt?: BeforeInstallPromptEvent | null };
 
 	let dismissedUpdate = $state(false);
+	let release = $state<{ id: string; target?: string; notes?: string }>();
 	let showIosHowTo = $state(false);
 	let showAndroidHowTo = $state(false);
 	let needRefresh = $state(false);
@@ -47,16 +49,18 @@
 
 	let installed = $state(false);
 
-	const canUpdate = $derived((needRefresh || $updated) && !dismissedUpdate);
+	const canUpdate = $derived(__PWA_ENABLED__ && needRefresh && !dismissedUpdate);
 	const canInstall = $derived(!installed && !canUpdate && (nativeInstall || manualInstall));
 
 	$effect(() => {
-		if ($updated) markNeedsRefresh();
+		if (__PWA_ENABLED__ && $updated) {
+			markNeedsRefresh();
+			void checkDeployedVersion();
+		}
 	});
 
 	function markNeedsRefresh() {
 		needRefresh = true;
-		dismissedUpdate = false;
 		pwaNeedRefresh.set(true);
 	}
 
@@ -68,8 +72,14 @@
 			const url = `${base}/_app/version.json?t=${Date.now()}`;
 			const res = await fetch(url, { cache: 'no-store', headers: { pragma: 'no-cache' } });
 			if (!res.ok) return false;
-			const remote = (await res.json()) as { version?: string };
-			if (remote.version && remote.version !== version) {
+			const remote = await res.json();
+			if (typeof remote?.version === 'string' && remote.version && remote.version !== version) {
+				if (release?.id && release.id !== remote.version) dismissedUpdate = false;
+				release = {
+					id: remote.version,
+					target: typeof remote.appVersion === 'string' ? remote.appVersion : remote.version.match(/^(\d+\.\d+\.\d+)/)?.[1],
+					notes: typeof remote.notes === 'string' ? remote.notes : undefined
+				};
 				logger.info('New deploy detected', { local: version, remote: remote.version });
 				markNeedsRefresh();
 				return true;
@@ -129,7 +139,7 @@
 	}
 
 	onMount(() => {
-		if (isTauri()) return;
+		if (!__PWA_ENABLED__ || isTauri()) return;
 
 		const refreshInstallState = async () => {
 			installed = await checkInstalled();
@@ -149,7 +159,10 @@
 		void checkDeployedVersion();
 
 		const onUserInstall = () => void install();
-		const onUserReload = () => void reloadForUpdate();
+		const onShowUpdate = () => {
+			dismissedUpdate = false;
+			void checkDeployedVersion();
+		};
 
 		const onAvailable = () => syncNativeFromWindow();
 		const onInstalled = () => {
@@ -166,7 +179,7 @@
 		window.addEventListener('beforeinstallprompt', onAvailable);
 		window.addEventListener('appinstalled', onInstalled);
 		window.addEventListener('pwa-user-install', onUserInstall);
-		window.addEventListener('pwa-user-reload', onUserReload);
+		window.addEventListener('pwa-show-update', onShowUpdate);
 
 		const onDisplayMode = () => {
 			void refreshInstallState();
@@ -277,7 +290,7 @@
 			window.removeEventListener('beforeinstallprompt', onAvailable);
 			window.removeEventListener('appinstalled', onInstalled);
 			window.removeEventListener('pwa-user-install', onUserInstall);
-			window.removeEventListener('pwa-user-reload', onUserReload);
+			window.removeEventListener('pwa-show-update', onShowUpdate);
 			if (onVisible) document.removeEventListener('visibilitychange', onVisible);
 			if (onFocus) window.removeEventListener('focus', onFocus);
 			standaloneMq?.removeEventListener?.('change', onDisplayMode);
@@ -339,20 +352,12 @@
 
 {#if canUpdate}
 	<div class="pwa-banner" role="status" aria-label="Update available">
-		<div class="alert bg-base-100 shadow-xl border border-base-300">
-			<div class="flex-1 min-w-0">
-				<h3 class="font-bold text-sm">New version available</h3>
-				<p class="text-xs opacity-70">Reload to pick up the latest Time Tracker.</p>
+		<div class="rounded-box bg-base-100 shadow-xl border border-base-300 p-4">
+			<ReleaseNotes current={__APP_VERSION__} target={release?.target} notes={release?.notes} />
+			<div class="mt-3 flex justify-end gap-2">
+				<button class="btn btn-sm btn-ghost" onclick={() => (dismissedUpdate = true)}>Later</button>
+				<button class="btn btn-sm btn-primary" onclick={reloadForUpdate}>Reload to update</button>
 			</div>
-			<button class="btn btn-sm btn-primary" onclick={reloadForUpdate}>Reload</button>
-			<button
-				class="btn btn-sm btn-ghost"
-				aria-label="Dismiss update prompt"
-				onclick={() => {
-					dismissedUpdate = true;
-					pwaNeedRefresh.set(false);
-				}}>✕</button
-			>
 		</div>
 	</div>
 {:else if canInstall}

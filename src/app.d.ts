@@ -25,6 +25,7 @@ declare global {
 	// Injected via vite.config.ts `define` from package.json version.
 	// Available in both Tauri and web (PWA) builds.
 	const __APP_VERSION__: string;
+	const __RELEASE_NOTES__: string;
 	// True only for web builds with ENABLE_PWA=true (GitHub Pages).
 	// Lets components strip all PWA wiring from Tauri builds at compile time.
 	const __PWA_ENABLED__: boolean;

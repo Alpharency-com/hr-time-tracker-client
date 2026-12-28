@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Time Tracker",
-  "version": "1.9.2",
+  "version": "1.9.3",
   "identifier": "com.time-tracker.dev",
   "build": {
     "frontendDist": "../build",
@@ -54,7 +54,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEEyQjU0MjdFRDc2RjUwRTEKUldUaFVHL1hma0sxb3ZJR2l2UHN4d3A2bGoyU3JNN3RqOG55RVROdmtKOTdtOUhWNzFkMThCZTAK",
       "endpoints": [
-        "https://github.com/Ali-Fani/project_ftt_frontend/releases/latest/download/latest.json"
+        "https://github.com/Alpharency-com/hr-time-tracker-client/releases/latest/download/latest.json"
       ]
     }
   }

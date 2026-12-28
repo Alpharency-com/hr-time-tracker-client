@@ -22,6 +22,7 @@ jobs:
     runs-on: ubuntu-22.04
     outputs:
       release_id: ${{ steps.create-release.outputs.result }}
+      notes: ${{ steps.create-release.outputs.notes }}
 
     steps:
       - uses: actions/checkout@v4
@@ -35,12 +36,14 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
+            const notes = require('./scripts/release-notes.cjs')(true)
+            core.setOutput('notes', notes)
             const { data } = await github.rest.repos.createRelease({
               owner: context.repo.owner,
               repo: context.repo.repo,
               tag_name: `v${{ steps.get-version.outputs.version }}`,
               name: `v${{ steps.get-version.outputs.version }}`,
-              body: `## What's Changed\n\nSee [CHANGES.md](https://github.com/Ali-Fani/project_ftt_frontend/blob/main/CHANGES.md) for a complete list of changes.`,
+              body: notes,
               draft: true,
               prerelease: false,
             })
@@ -72,7 +75,7 @@ jobs:
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
-      - run: bun i
+      - run: bun install --frozen-lockfile
 
       - name: install Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -102,6 +105,7 @@ jobs:
           WEBAUTHN_ORIGIN: http://localhost:8080
         with:
           releaseId: ${{ needs.create-release.outputs.release_id }}
+          releaseBody: ${{ needs.create-release.outputs.notes }}
           args: ${{ matrix.args }}
 
   publish-release:
@@ -115,12 +119,30 @@ jobs:
         uses: actions/github-script@v7
         env:
           release_id: ${{ needs.create-release.outputs.release_id }}
+          notes: ${{ needs.create-release.outputs.notes }}
         with:
           script: |
-            github.rest.repos.updateRelease({
+            const repo = context.repo
+            const release_id = Number(process.env.release_id)
+            const { data: release } = await github.rest.repos.getRelease({ ...repo, release_id })
+            const asset = release.assets.find(a => a.name === 'latest.json')
+            if (!asset) throw new Error('Missing updater manifest')
+            const { data } = await github.rest.repos.getReleaseAsset({
+              ...repo, asset_id: asset.id, headers: { accept: 'application/octet-stream' }
+            })
+            const manifest = JSON.parse(Buffer.from(data).toString())
+            if (manifest.notes !== process.env.notes || 'v' + manifest.version !== release.tag_name) {
+              throw new Error('Updater version or notes do not match the release')
+            }
+            for (const platform of ['darwin-aarch64', 'darwin-x86_64', 'linux-x86_64', 'windows-x86_64']) {
+              const entry = manifest.platforms[platform]
+              if (!entry?.signature || !entry.url) throw new Error('Missing signed update for ' + platform)
+            }
+            await github.rest.repos.updateRelease({
               owner: context.repo.owner,
               repo: context.repo.repo,
               release_id: process.env.release_id,
               draft: false,
-              prerelease: true,
+              prerelease: false,
+              make_latest: 'true',
             })

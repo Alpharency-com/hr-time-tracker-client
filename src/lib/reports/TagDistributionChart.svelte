@@ -15,9 +15,9 @@
 		DoughnutController
 	);
 
-	let { tagsData } = $props<{
+	let { tagsData }: {
 		tagsData: { name: string; totalSeconds: number; count: number }[];
-	}>();
+	} = $props();
 
 	let canvas = $state<HTMLCanvasElement>();
 	let chart: Chart | null = null;
@@ -97,7 +97,7 @@
 				labels: data.map((t: any) => t.name),
 				datasets: [
 					{
-						data: data.map((t: any) => (t.totalSeconds / 3600).toFixed(2)),
+						data: data.map((t) => Number((t.totalSeconds / 3600).toFixed(2))),
 						backgroundColor: colors,
 						borderWidth: 0
 					}

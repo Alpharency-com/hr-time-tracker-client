@@ -34,6 +34,19 @@ describe('globalLogout', () => {
 		vi.stubGlobal('sessionStorage', sessionStorageMock);
 	});
 
+	it('keeps the startup server subscription active across consecutive server changes', async () => {
+		const { baseUrl, authToken } = await import('../stores');
+		await Promise.all([baseUrl.initialized, authToken.initialized]);
+		for (const url of ['https://first.example', 'https://second.example']) {
+			queryClient.clear.mockClear();
+			authToken.set('test-token');
+			baseUrl.set(url);
+			expect(gotoApp).toHaveBeenCalledWith('/');
+			await vi.waitFor(() => expect(queryClient.clear).toHaveBeenCalledOnce());
+			gotoApp.mockClear();
+		}
+	});
+
 	it('wipes auth/cache keys but keeps settings untouched and unquoted', async () => {
 		const { globalLogout } = await import('../stores');
 

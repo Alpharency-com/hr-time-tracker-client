@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 1.9.3 (2026-12-28)
+
+- See the version and changes before updating. You can also find the installed version’s notes in Settings → About.
+- After you change servers, sign-in and profile requests now use the same server without restarting the app.
+- Fixed a startup issue that could leave the app blank after an update.
+- Updated the app’s underlying libraries to address security and compatibility issues.
+- [Desktop] The dashboard calendar now includes Persian dates, and the timer fits narrower windows without clipping digits.
+- [Desktop] Added the Shab-e Yalda theme with seasonal colors and confetti. Removed the animated background and performance panel options.
+
 ## 1.9.2 (2026-12-10)
 
 - Fix: Timer readout no longer overflows its card (clipped digits overlapping Today's Sessions) on mid-width windows — it now scales with the card width

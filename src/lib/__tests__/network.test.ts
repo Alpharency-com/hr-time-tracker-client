@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Mock browser environment
+vi.mock('$lib/navigation', () => ({ gotoApp: vi.fn() }));
 vi.mock('$app/environment', () => ({
 	browser: true
 }));

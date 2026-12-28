@@ -209,6 +209,10 @@ let disableCache = false;
 // LocalStorage key prefix for persistence across app restarts
 const LOCALSTORAGE_PREFIX = 'api_cache_';
 
+// Cached profiles and time entries belong to one session on one server.
+authToken.subscribe(() => apiCache.clear());
+baseUrl.subscribe(() => apiCache.clear());
+
 /**
  * Enable or disable API caching globally
  * @param flag - true to disable cache, false to enable cache

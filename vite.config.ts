@@ -4,6 +4,7 @@ import path from 'path';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { readFileSync } from 'fs';
 import { SvelteKitPWA } from '@vite-pwa/sveltekit';
+import releaseNotes from './scripts/release-notes.cjs';
 
 // Read version from package.json
 const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'));
@@ -24,6 +25,7 @@ export default defineConfig(() => {
 	return {
 		define: {
 			__APP_VERSION__: JSON.stringify(pkg.version),
+			__RELEASE_NOTES__: JSON.stringify(releaseNotes(!ENABLE_PWA)),
 			// Compile-time gate so web-only PWA wiring (manifest link, SW
 			// registration) is tree-shaken out of Tauri builds entirely.
 			__PWA_ENABLED__: JSON.stringify(ENABLE_PWA)

@@ -75,6 +75,11 @@ function jsBundleContains(needles) {
 	);
 }
 
+function checkBootstrap(html) {
+	const id = html.match(/\b(__sveltekit_\w+)\s*=/)?.[1];
+	check('HTML and client JavaScript share the SvelteKit build ID', !!id && jsBundleContains([id]));
+}
+
 /** Recursively list source files under src/. */
 function listSrcFiles(dir) {
 	const out = [];
@@ -149,6 +154,11 @@ if (mode === 'pages') {
 
 	console.log('\nAssertions (pages):');
 	const indexHtml = readFileSync(path.join(buildDir, 'index.html'), 'utf8');
+	checkBootstrap(indexHtml);
+	const metadata = JSON.parse(readFileSync(path.join(buildDir, '_app/version.json'), 'utf8'));
+	const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+	check('update prompt has matching version and notes', metadata.appVersion === pkg.version &&
+		metadata.version.startsWith(pkg.version + '-') && metadata.notes?.startsWith('- '));
 
 	check('build/index.html exists', existsSync(path.join(buildDir, 'index.html')));
 	check('build/404.html exists (Pages SPA fallback)', existsSync(path.join(buildDir, '404.html')));
@@ -281,16 +291,14 @@ if (mode === 'pages') {
 	rmSync(buildDir, { recursive: true, force: true });
 
 	// Deliberately NO BASE_PATH / ENABLE_PWA — exactly like the Tauri workflows.
-	const env = { ...process.env };
-	delete env.BASE_PATH;
-	delete env.ENABLE_PWA;
-	run('bun run build', {});
+	run('bun run build', { BASE_PATH: '', ENABLE_PWA: 'false' });
 
 	console.log('\nAssertions (tauri regression):');
 	const indexPath = path.join(buildDir, 'index.html');
 	check('build/index.html exists', existsSync(indexPath));
 	if (existsSync(indexPath)) {
 		const html = readFileSync(indexPath, 'utf8');
+		checkBootstrap(html);
 		check('no legacy subpath leaks into desktop build', !html.includes(LEGACY_BASE));
 		// NOTE: the manifest <link> is intentionally present (app.html is
 		// shared); the file itself is absent so Tauri never registers anything.

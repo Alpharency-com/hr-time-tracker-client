@@ -5,7 +5,7 @@
 	import { network } from '$lib/network';
 	import { autoRefreshEnabled, refreshInterval } from '$lib/stores';
 
-	let { onRefresh } = $props<{ onRefresh: () => Promise<void> }>();
+	let { onRefresh }: { onRefresh: () => Promise<void> } = $props();
 
 	let refreshing = $state(false);
 	let countdown = $state(0);

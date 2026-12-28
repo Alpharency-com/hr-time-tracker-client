@@ -8,6 +8,7 @@ on:
       - 'src/**'
       - 'src-tauri/**'
       - 'tests/**'
+      - 'package.json'
       - 'bun.lockb'
       - 'src-tauri/Cargo.lock'
       - '.github/workflows/test-build.yml'
@@ -42,7 +43,7 @@ jobs:
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
-      - run: bun i
+      - run: bun install --frozen-lockfile
 
       - name: Check and test
         run: |

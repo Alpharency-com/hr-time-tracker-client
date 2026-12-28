@@ -35,7 +35,7 @@
 	import { queryKeys } from '$lib/queries/keys';
 
 	// Get any data loaded on server (may be empty)
-	const { data } = $props<{ data: PageData }>();
+	const { data }: { data: PageData } = $props();
 
 	// Server state via TanStack Query — shared cache + automatic revalidation
 	const projectsQuery = useProjects();

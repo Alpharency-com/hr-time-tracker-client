@@ -257,7 +257,7 @@
 			<button
 				type="button"
 				class="btn btn-primary btn-xs h-8 min-h-8"
-				onclick={() => window.dispatchEvent(new Event('pwa-user-reload'))}
+				onclick={() => window.dispatchEvent(new Event('pwa-show-update'))}
 			>
 				Update
 			</button>
